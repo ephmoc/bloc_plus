@@ -236,7 +236,22 @@ weeks as any change of `lib/` does, or in a 1.x minor.
 Before the release, upstream is checked once more for a built-in cancelable
 API (bloc issue 3069, open since 2021) and for a new major of a dependency.
 Either would change what 1.0 freezes: if one exists, 1.0 waits until this
-section says what it changes.
+section says what it changes. The same check covers two open upstream items
+that touch what the README says: bloc issue 4008 proposes to adopt
+`bloc_effects`, whose `emitEffect` and `BlocEffectListener` have the names
+used here, and bloc_lint pull request 4585 adds a lint for `emit` after
+`await` that recognises only an `isClosed` check, not the outcome and token
+checks of the README samples. If either has landed, the README says how the
+package and its samples work next to it.
+
+After the release, 1.0.1 imports `bloc` and `flutter_bloc` under `lib/` with
+`show` lists, so that a name that a later 9.x minor adds there, such as
+`BlocEffectListener` (issue 4008) or `CancellationToken`, cannot clash
+inside the package, where an app cannot work around it. The same release
+words the dartdoc of `selectorShouldRebuild` as a decision to rebuild rather
+than a comparison, because `listEquals` passed there compiles and rebuilds
+only when the selection did not change. Both change `lib/`, so neither goes
+into 1.0.0.
 
 There is no `-dev` prerelease: releases are cut from `main`, so a prerelease
 there would close the 0.4.x line for fixes. 1.0.0 closes it for the same
@@ -322,11 +337,25 @@ Published in the README:
   `mixin X on ...`, is covered. Where a widget is documented as a
   `flutter_bloc` widget with something added, the rest of its behaviour is
   that of the `flutter_bloc` version the app resolves; a change there is not
-  a change of this package;
-- a member added in a minor may clash with a member of the same name in a
-  class that applies a mixin or extends a class of this package, and an
-  optional parameter added to a method of a mixin breaks an override of that
-  method. Neither is treated as a breaking change.
+  a change of this package. Neither is debug output: a minor may change what
+  a debug build prints and when, the default of `debugPrintUnheardEffects`
+  included;
+- a minor can still break or change code of the app in these ways, and none
+  of them is treated as a breaking change:
+  - a member added to a class or mixin of this package clashes with a member
+    of the same name in a class that extends the class or applies the mixin,
+    or in a mixin built on it with `mixin X on ...`, or that member overrides
+    it without an error;
+  - a member added to a class or mixin is called instead of a member of the
+    same name that an extension of the app declares on that type, without a
+    diagnostic;
+  - an optional parameter added to a method of a mixin breaks an override of
+    that method;
+  - a new export clashes with a name that the app imports from another
+    library: `hide` it in one of the imports or use a prefix;
+  - a new extension member clashes with a member of the same name in an
+    extension of the app on the same type, or is called instead of it,
+    without a diagnostic.
 
 ### Reviewed and kept
 

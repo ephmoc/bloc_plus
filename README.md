@@ -136,7 +136,9 @@ as well. Outcomes compare by value, so
   outcome first.
 - **Failures are not an outcome.** The failure of the latest run is rethrown,
   so use `try`/`catch`. A failure of a cancelled run is dropped, also one that
-  arrived just before the cancel, while the caller had not resumed yet.
+  arrived just before the cancel, while the caller had not resumed yet. Such
+  a failure reaches neither `BlocObserver.onError` nor the zone, so a task
+  whose failures have to be logged even after a cancel catches them itself.
 - **Inside `Bloc` event handlers**, prefer the handler's `emit` with a
   `bloc_concurrency` transformer such as `restartable()`. If a handler does
   call `runLatest`, it now completes as soon as the run is cancelled, but the
@@ -256,6 +258,19 @@ and starts its next step: that step cancels the newer flow when the newer
 flow is inside a run, and emits its stale state otherwise. `close()` cancels
 the token as well, so the same checks stop the flow on a closed cubit.
 
+A key also names what the runs write, not the method that starts them. A
+`refresh` and a `loadMore` of one list share a key: with a key each, a refresh
+does not supersede a running load, whose stale page is then appended. With
+the shared key, `loadMore` returns first while a run is in flight
+(`isTaskRunning`), so that it does not supersede a refresh.
+
+The checks after every `await` do not fit `await for`: the loop reaches its
+check only at the stream's next event, so until then the subscription stays,
+also after a newer run or `close()`. Use `listen` instead, with an `onData`
+and an `onError` that check the token first; keep the task waiting until the
+stream is done or `token.whenCancelled` completes, and then cancel the
+subscription.
+
 #### Ignore while running
 
 To ignore a call while the previous one still runs, check `isTaskRunning`
@@ -271,6 +286,9 @@ Future<void> refresh() async {
 ```
 
 `isTaskRunning` is not reactive, so read it inside the cubit, not in `build`.
+It is not a lock either: after `cancelLatest`, `cancelAllLatest` or a newer
+run for the key, it can be `false` while the abandoned task is still running,
+so work that must not run twice at once, such as a save, keeps its own flag.
 For the handlers of a `Bloc`, use `droppable()` from `bloc_concurrency`.
 
 ### Effects
@@ -332,6 +350,13 @@ MultiBlocListener(
 - In a `Bloc` handler that a transformer such as `restartable()` has
   cancelled, `emitEffect` still delivers its effect: check `emit.isDone`
   first.
+- An effect that nothing listens to is lost, for example one emitted from
+  the bloc's constructor or before the listening widget is mounted. Set
+  `debugPrintUnheardEffects = true`, for example at the start of `main()`, to
+  get a warning about it in debug builds. It is off by default, because tests
+  of a bloc often emit effects that they do not listen to.
+- The `bloc_effects` package also exports a `BlocEffectListener`. If you
+  import both, add `hide BlocEffectListener` to one import or use a prefix.
 
 Migrating from the deprecated APIs (removed in 1.0):
 
@@ -399,7 +424,9 @@ test('signedIn sends GoHome', () async {
 ```
 
 `blocTest` from `bloc_test` has no parameter for effects: call `expectLater` in
-`build:` and await its future in `verify:`.
+`build:` and await its future in `verify:`. Without `verify:`, or with one that
+neither awaits nor returns that future, the test passes whatever was emitted:
+`blocTest` ignores a failure that arrives after its body has ended.
 
 `emitEffect` is `@visibleForTesting`, so a widget test can send an effect
 straight to the screen under test:
@@ -454,12 +481,6 @@ testWidgets('AuthPage shows the error of a mocked cubit', (tester) async {
 });
 ```
 
-An effect that nothing listens to is lost, for example one emitted from the
-bloc's constructor or before the listening widget is mounted. Set
-`debugPrintUnheardEffects = true`, for example at the start of `main()`, to get
-a warning about it in debug builds. It is off by default, because tests of a
-bloc often emit effects that they do not listen to.
-
 ### Conditions
 
 `whenChanged` returns a `BlocCondition<S>`, a plain
@@ -492,6 +513,9 @@ Select scalars or records of scalars. A list, also inside a record, is
 compared by identity, so pass `equals:` (for example `listEquals` from
 `package:flutter/foundation.dart`). Never build a new list in the selector,
 such as `(state) => [state.a]`: it is then always "changed".
+`selectorShouldRebuild` says whether to rebuild, not whether two values are
+equal: for a list, pass `whenChanged((list) => list, equals: listEquals)`, not
+`listEquals`.
 
 `RebuildPolicy`, `ListenPolicy` and their factories are deprecated and will
 be removed in 1.0:
@@ -569,6 +593,10 @@ check. `bloc_plus` does not export these lookups: a file without the
 `flutter_bloc` import needs it, and drops the `bloc_plus` import when it used
 `bloc_plus` only for the helpers.
 
+Do not pass such a lookup to `bloc:` of a widget: `null` there means that the
+widget reads the provided bloc, which throws without a provider. Check for
+`null` first and build the widget only when there is a bloc.
+
 ## Compared with
 
 Measured against the versions that were current in November 2026.
@@ -623,8 +651,22 @@ changes, as 0.4.0 does.
   `mixin X on ...`, is covered. Where a widget is documented as a
   `flutter_bloc` widget with something added, the rest of its behaviour is
   that of the `flutter_bloc` version the app resolves; a change there is not
-  a change of this package.
-- A member added in a minor may clash with a member of the same name in a
-  class that applies a mixin or extends a class of this package, and an
-  optional parameter added to a method of a mixin breaks an override of that
-  method. Neither is treated as a breaking change.
+  a change of this package. Neither is debug output: a minor may change what
+  a debug build prints and when, the default of `debugPrintUnheardEffects`
+  included.
+- A minor can still break or change code of the app in these ways, and none
+  of them is treated as a breaking change:
+  - a member added to a class or mixin of this package clashes with a member
+    of the same name in a class that extends the class or applies the mixin,
+    or in a mixin built on it with `mixin X on ...`, or that member overrides
+    it without an error;
+  - a member added to a class or mixin is called instead of a member of the
+    same name that an extension of the app declares on that type, without a
+    diagnostic;
+  - an optional parameter added to a method of a mixin breaks an override of
+    that method;
+  - a new export clashes with a name that the app imports from another
+    library: `hide` it in one of the imports or use a prefix;
+  - a new extension member clashes with a member of the same name in an
+    extension of the app on the same type, or is called instead of it,
+    without a diagnostic.
