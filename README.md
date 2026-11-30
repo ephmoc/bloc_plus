@@ -136,9 +136,11 @@ as well. Outcomes compare by value, so
   outcome first.
 - **Failures are not an outcome.** The failure of the latest run is rethrown,
   so use `try`/`catch`. A failure of a cancelled run is dropped, also one that
-  arrived just before the cancel, while the caller had not resumed yet. Such
-  a failure reaches neither `BlocObserver.onError` nor the zone, so a task
-  whose failures have to be logged even after a cancel catches them itself.
+  arrived just before the cancel, while the caller had not resumed yet. This
+  package passes such a failure neither to `BlocObserver.onError` nor to the
+  zone, so a task whose failures have to be logged even after a cancel catches
+  them itself. Bloc still reports some of them to `BlocObserver.onError` on
+  its own, such as the `StateError` of an `emit` on a closed cubit.
 - **Inside `Bloc` event handlers**, prefer the handler's `emit` with a
   `bloc_concurrency` transformer such as `restartable()`. If a handler does
   call `runLatest`, it now completes as soon as the run is cancelled, but the
@@ -657,16 +659,17 @@ changes, as 0.4.0 does.
 - A minor can still break or change code of the app in these ways, and none
   of them is treated as a breaking change:
   - a member added to a class or mixin of this package clashes with a member
-    of the same name in a class that extends the class or applies the mixin,
-    or in a mixin built on it with `mixin X on ...`, or that member overrides
-    it without an error;
+    of the same name that a class extending the class or applying the mixin,
+    or a mixin built on it with `mixin X on ...`, declares or inherits, or one
+    of the two overrides the other without an error;
   - a member added to a class or mixin is called instead of a member of the
-    same name that an extension of the app declares on that type, without a
-    diagnostic;
+    same name in an extension of the app wherever the type of the receiver has
+    the new member, and the analyzer may not report it;
   - an optional parameter added to a method of a mixin breaks an override of
     that method;
   - a new export clashes with a name that the app imports from another
-    library: `hide` it in one of the imports or use a prefix;
+    library (`hide` it in one of the imports or use a prefix), or takes the
+    place of a name from a `dart:` library without a diagnostic;
   - a new extension member clashes with a member of the same name in an
-    extension of the app on the same type, or is called instead of it,
-    without a diagnostic.
+    extension of the app, or, when the new extension is more specific, is
+    called instead of it without a diagnostic.

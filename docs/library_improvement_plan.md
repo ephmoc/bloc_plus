@@ -343,19 +343,20 @@ Published in the README:
 - a minor can still break or change code of the app in these ways, and none
   of them is treated as a breaking change:
   - a member added to a class or mixin of this package clashes with a member
-    of the same name in a class that extends the class or applies the mixin,
-    or in a mixin built on it with `mixin X on ...`, or that member overrides
-    it without an error;
+    of the same name that a class extending the class or applying the mixin,
+    or a mixin built on it with `mixin X on ...`, declares or inherits, or one
+    of the two overrides the other without an error;
   - a member added to a class or mixin is called instead of a member of the
-    same name that an extension of the app declares on that type, without a
-    diagnostic;
+    same name in an extension of the app wherever the type of the receiver has
+    the new member, and the analyzer may not report it;
   - an optional parameter added to a method of a mixin breaks an override of
     that method;
   - a new export clashes with a name that the app imports from another
-    library: `hide` it in one of the imports or use a prefix;
+    library (`hide` it in one of the imports or use a prefix), or takes the
+    place of a name from a `dart:` library without a diagnostic;
   - a new extension member clashes with a member of the same name in an
-    extension of the app on the same type, or is called instead of it,
-    without a diagnostic.
+    extension of the app, or, when the new extension is more specific, is
+    called instead of it without a diagnostic.
 
 ### Reviewed and kept
 
