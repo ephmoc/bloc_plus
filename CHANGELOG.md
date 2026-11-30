@@ -17,7 +17,18 @@
   - `RestartableTask.run` (0.4.0).
 - Docs:
   - New in the README: "Upgrading from 0.x", with every replacement.
-  - The versioning policy in the README applies from 1.0.0.
+  - The versioning policy in the README applies from 1.0.0. It now leaves
+    debug output out and lists the ways a minor can still break or change
+    code of the app, such as a member added to a mixin that clashes with or
+    overrides a member of the app.
+  - New next to the README recipes: "ignore while running" is not a lock; a
+    refresh and a load more of one list share a key; `await for` does not
+    fit the token checks; this package passes a dropped failure neither to
+    `BlocObserver.onError` nor to the zone; a `blocTest` that does not await
+    its effect expectation in `verify:` passes whatever was emitted;
+    `selectorShouldRebuild` decides whether to rebuild, so `listEquals` does
+    not belong there; a nullable lookup passed to `bloc:` throws without a
+    provider; `bloc_effects` also exports a `BlocEffectListener`.
 
 Migration impact:
 
