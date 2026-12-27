@@ -84,7 +84,7 @@ jobs:
     permissions:
       contents: read
       id-token: write # OIDC token for pub.dev
-    uses: dart-lang/setup-dart/.github/workflows/publish.yml@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+    uses: dart-lang/setup-dart/.github/workflows/publish.yml@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
     with:
       environment: pub.dev
 
@@ -109,7 +109,7 @@ jobs:
           ' CHANGELOG.md > release-notes.md
           test -s release-notes.md
 
-      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+      - uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
           body_path: release-notes.md
           # vX.Y.Z-dev.N must not become the latest release.
@@ -121,6 +121,6 @@ jobs:
     permissions:
       contents: read
       id-token: write # requested by the reusable workflow, even in a test run
-    uses: dart-lang/setup-dart/.github/workflows/publish.yml@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+    uses: dart-lang/setup-dart/.github/workflows/publish.yml@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
     with:
       test-run: true
