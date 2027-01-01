@@ -11,10 +11,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  flutter_bloc: ^9.1.2
+  flutter_bloc: ^9.1.4
   bloc_plus:
     path: ../
-  material_ui: ^1.11.1
+  material_ui: ^1.14.0
 
 dev_dependencies:
   flutter_test:
